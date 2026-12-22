@@ -84,10 +84,6 @@ function record(name, ok, detail) {
     out = await dispatch('.afk off');
     record('.afk off', out.some(o => /afk/i.test(o.content.text || '')), summarize(out));
 
-    out = await dispatch('.broadcast smoke-test hello');
-    const bcast = out.filter(o => (o.content.text || '').includes('smoke-test hello'));
-    record('.broadcast', bcast.length >= 1, `delivered to ${bcast.length} chat(s); ${summarize(out).slice(0, 70)}`);
-
     out = await dispatch('.bomb');
     record('.bomb', out.some(o => (o.content.text || '').includes('B O M B')), summarize(out).slice(0, 70));
     out = await dispatch('suren');

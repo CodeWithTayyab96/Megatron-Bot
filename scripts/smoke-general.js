@@ -27,7 +27,7 @@ const genFiles = [
     'alive', 'attp', 'emojimix', 'getpp', 'github', 'groupinfo', 'groupstats',
     'help', 'myactivity', 'news', 'owner', 'ping', 'settings', 'simage', 'ss',
     'staff', 'sticker', 'sticker-alt', 'stickercrop', 'stickertelegram', 'take',
-    'translate', 'tts', 'uptime', 'url', 'viewonce'
+    'translate', 'tts', 'uptime', 'url'
 ];
 
 const cmds = {};
@@ -84,7 +84,7 @@ function hasText(sent, substr) {
         'sticker-alt': ['sticker2', []], stickercrop: ['crop', []],
         stickertelegram: ['tg', ['stickertelegram', 'tgsticker', 'telesticker']],
         take: ['take', ['steal']], translate: ['translate', ['trt']], tts: ['tts', ['tovoice']],
-        uptime: ['uptime', ['runtime', 'botuptime']], url: ['url', ['tourl']], viewonce: ['vv', []]
+        uptime: ['uptime', ['runtime', 'botuptime']], url: ['url', ['tourl']]
     };
     for (const [f, [name, aliases]] of Object.entries(expected)) {
         check(`${f}: name "${name}" unchanged`, cmds[f].name === name, cmds[f].name);
@@ -136,7 +136,6 @@ function hasText(sent, substr) {
         ['sticker-alt', { message: {} }, [], 'reply to an image or video'],
         ['take', { message: {} }, [], 'Reply to a sticker'],
         ['emojimix', { message: { conversation: '.emojimix' } }, [], 'Example: .emojimix'],
-        ['viewonce', { message: {} }, [], 'view-once image, video or voice note'],
         ['stickertelegram', { message: { conversation: '.tg' } }, [], 'Telegram sticker URL'],
         ['url', { message: {} }, [], 'send or reply to a media'],
     ];
@@ -170,7 +169,6 @@ function hasText(sent, substr) {
         ['url', 'UploadFileUgu(tempPath)'], ['take', 'sticker: finalBuffer'],
         ['sticker-alt', 'sticker: fs.readFileSync(tempOutput)'], ['emojimix', 'sticker: stickerBuffer'],
         ['simage', 'image: imageBuffer'], ['attp', 'sticker: webpBuffer'],
-        ['viewonce', 'image: buffer'], ['viewonce', 'video: buffer'],
         ['github', 'image: imgBuffer'], ['owner', 'contacts:'],
         ['stickertelegram', 'sticker: finalBuffer'], ['tts', 'payload.ptt = true'],
     ];
@@ -191,7 +189,6 @@ function hasText(sent, substr) {
     check('quoted replies preserved in general sends', quotedFiles.every(f => /quoted: message|quoted: msg/.test(src[f])), 'some general file lost its quoted reply');
     // contextInfo/channelInfo preserved
     check('channelInfo preserved where used', ['alive', 'simage', 'tts'].every(f => src[f].includes('channelInfo')), 'missing channelInfo spread');
-    check('viewonce: caption passes through user content untouched', src.viewonce.includes('.caption ||'));
 
     console.log(`\n${pass - fail}/${pass} general checks passed`);
     process.exit(fail === 0 ? 0 : 1);

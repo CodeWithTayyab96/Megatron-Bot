@@ -11,10 +11,6 @@
  *    here degrades the whole bot at once.
  *
  * 2. Unprompted sends - the places that push a message without being asked:
- *      - antidelete: one DM per deleted message, now paced through a queue so a
- *        burst of deletions cannot become a burst of DMs;
- *      - broadcast: one message per group, now spaced apart instead of fired in
- *        a tight loop;
  *      - the connect notice: sent once per process instead of on every reconnect.
  *
  * Usage: node scripts/smoke-outbound.js
@@ -30,8 +26,6 @@ const assert = require('assert');
 process.env.ANTIDELETE_PACING_MS = process.env.ANTIDELETE_PACING_MS_TEST || '50';
 
 const style = require(path.join(__dirname, '..', 'lib', 'messageStyle'));
-const antidelete = require(path.join(__dirname, '..', 'commands', 'owner', 'antidelete'));
-const broadcast = require(path.join(__dirname, '..', 'commands', 'owner', 'broadcast'));
 
 let pass = 0;
 let fail = 0;
@@ -94,70 +88,8 @@ function failsafe(fn) { try { return fn(); } catch { return null; } }
             many.split('\n')[0] === '📋 Notice' && many.split('\n')[1] === '', many.slice(0, 80));
     }
 
-    // ------------------------------------------------------ antidelete pacing ---
-    console.log('\n=== antidelete DM pacing ===');
-    {
-        const order = [];
-        const t = antidelete._test;
-        t.revQueue.length = 0;
-
-        t.queueRevocation(() => { order.push(1); });
-        t.queueRevocation(() => { order.push(2); });
-        t.queueRevocation(() => { order.push(3); });
-        check('three reports are queued, not sent', order.length === 0, `${order.length} sent`);
-
-        await new Promise((r) => setTimeout(r, 0));            // first job runs immediately
-        check('the first report is delivered promptly', order.length === 1, `${order.length}`);
-        await new Promise((r) => setTimeout(r, 20));           // not yet pacing to the next
-        check('the rest wait their turn', order.length === 1, `${order.length}`);
-
-        const untilDone = new Promise((resolve) => {
-            const started = order.length;
-            const iv = setInterval(() => {
-                if (order.length >= started + 2) { clearInterval(iv); resolve(); }
-            }, 5);
-            setTimeout(() => { clearInterval(iv); resolve(); }, 1000);
-        });
-        await untilDone;
-        check('everything is delivered, nothing is dropped', order.length === 3, `${order.length}`);
-        check('delivery keeps its order', order.join(',') === '1,2,3', order.join(','));
-        check('the queue drains', t.revQueue.length === 0, `${t.revQueue.length} left`);
-    }
-
-    // ------------------------------------------------------- broadcast pacing ---
-    console.log('\n=== broadcast pacing ===');
-    {
-        const sent = [];
-        const stamps = [];
-        const groups = [{ id: '1@g.us' }, { id: '2@g.us' }, { id: '3@g.us' }, { id: '4@g.us' }];
-        const sock = {
-            groupFetchAllParticipating: async () => Object.fromEntries(groups.map((g) => [g.id, g])),
-            sendMessage: async (jid) => { sent.push(jid); stamps.push(Date.now()); },
-        };
-        const replies = [];
-        const delay = broadcast._test.SEND_DELAY_MS;
-
-        // The command paces itself; run it with a short delay so the test is fast.
-        const prev = process.env.BROADCAST_DELAY_MS;
-        process.env.BROADCAST_DELAY_MS = '60';
-        delete require.cache[require.resolve(path.join(__dirname, '..', 'commands', 'owner', 'broadcast'))];
-        const paced = require(path.join(__dirname, '..', 'commands', 'owner', 'broadcast'));
-
-        await paced.execute(sock, { key: {} }, ['hello'], { reply: async (t) => replies.push(t) });
-        if (prev === undefined) delete process.env.BROADCAST_DELAY_MS;
-        else process.env.BROADCAST_DELAY_MS = prev;
-
-        check('one send per group', sent.length === 4, `${sent.length}`);
-        const gaps = stamps.slice(1).map((t, i) => t - stamps[i]);
-        check('sends are spaced apart', gaps.every((g) => g >= 30), JSON.stringify(gaps));
-
-        const body = replies[replies.length - 1];
-        check('the result card reports the counts', /Groups:\s*4/.test(body) && /Delivered:\s*4/.test(body), body.slice(0, 120));
-        check('the result card says it was paced', /Paced at/i.test(body), body.slice(0, 200));
-        check('the shipped default delay is sane', delay >= 500 && delay <= 5000, `${delay}ms`);
-    }
-
-    console.log(`\n${pass - fail}/${pass} outbound checks passed`);
+    console.log(`
+${pass - fail}/${pass} outbound checks passed`);
     process.exit(fail === 0 ? 0 : 1);
 })().catch((err) => {
     console.error('❌ smoke-outbound crashed:', err);

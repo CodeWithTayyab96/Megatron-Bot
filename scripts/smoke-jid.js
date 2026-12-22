@@ -62,7 +62,7 @@ function baseMessage(chatId, senderJid) {
     // ---------------- Pure classification ----------------
     check('classify phone number', cmd.classify('923001234567').type === 'number');
     check('classify formatted number', cmd.classify('+92 370-1609799').type === 'number'
-        && cmd.classify('+92 370-1609799').value === '923001234567');
+        && cmd.classify('+92 370-1609799').value === '923701609799');
     check('classify short number is unknown', cmd.classify('123456').type === 'unknown');
     check('classify group link', cmd.classify('https://chat.whatsapp.com/AbCdEf123').type === 'groupLink');
     check('classify channel link', cmd.classify('https://whatsapp.com/channel/0029VaAbCd').type === 'channelLink');
