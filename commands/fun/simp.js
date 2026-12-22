@@ -1,0 +1,66 @@
+const style = require('../../lib/messageStyle');
+const fetch = require('node-fetch');
+const { channelInfo } = require('../../lib/messageConfig');
+
+async function simpCommand(sock, chatId, quotedParticipant, mentionedJid, sender) {
+    try {
+        // Determine the target user
+        let who = quotedParticipant
+            || (mentionedJid && mentionedJid[0])
+            || sender;
+
+        // Get the profile picture URL
+        let avatarUrl;
+        try {
+            avatarUrl = await sock.profilePictureUrl(who, 'image');
+        } catch (error) {
+            console.error('Error fetching profile picture:', error);
+            avatarUrl = 'https://telegra.ph/file/24fa902ead26340f3df2c.png'; // Default avatar
+        }
+
+        // Fetch the simp card from the API
+        const apiUrl = `https://some-random-api.com/canvas/misc/simpcard?avatar=${encodeURIComponent(avatarUrl)}`;
+        const response = await fetch(apiUrl);
+        
+        if (!response.ok) {
+            throw new Error(`API responded with status: ${response.status}`);
+        }
+
+        // Get the image buffer
+        const imageBuffer = await response.buffer();
+
+        // Send the image with caption
+        await sock.sendMessage(chatId, {
+            image: imageBuffer,
+            caption: '*your religion is simping*',
+            ...channelInfo
+        });
+
+    } catch (error) {
+        console.error('Error in simp command:', error);
+        await sock.sendMessage(chatId, { 
+            text: style.error('Sorry, I couldn\'t generate the simp card. Please try again later!'),
+            ...channelInfo
+        });
+    }
+}
+
+module.exports = {
+    name: 'simp',
+    aliases: [],
+    category: 'fun',
+    description: 'Generate a simp card for a user',
+    usage: '.simp @user',
+    ownerOnly: false,
+    modOnly: false,
+    groupOnly: false,
+    privateOnly: false,
+    adminOnly: false,
+    botAdminNeeded: false,
+    async execute(sock, message, args, extra) {
+        const quotedParticipant = message.message?.extendedTextMessage?.contextInfo?.participant;
+        const mentionedJid = message.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+        await simpCommand(sock, extra.chatId, quotedParticipant, mentionedJid, extra.senderId);
+    },
+    simpCommand,
+}; 
